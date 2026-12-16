@@ -48,6 +48,19 @@ The console mounts removable drives as `/mnt/usb0`..`/mnt/usb7` in an order that
 - **Live state.** Read `/data/octet/octet.log` for lines `slot N: device ... bound to user ...`, `user "..." not found`, and `remap: Stella users ...`. Read `/data/octet/config` for the Atari layout setting. The settings page is `http://<console-ip>:8090/`. The remap file is `/data/homebrew/PPSA99169-4.0.0-beta-4.zip-app/config/remaps/Stella/Stella.rmp`.
 - **Never commit the console mapping to git.** `/data/octet/mapping.md`, its user names, USB port paths and current bindings stay on the console only. Do not copy them into docs, comments, tests or commit messages.
 
+## Stopping console processes
+
+Use the Ariel agent port 2324 for `kill`. The raw shell on port 2323 is the owner's escape hatch, not the kill path for agents. The agent port records the request and asks for the owner's signature before it signals a process. Read `PS5_HOST` and `ARIEL_TOKEN` from `ariel.env`, and do not print the token. If the address times out after a DHCP change, find the current console address by its MAC.
+
+1. List processes on a new 2324 connection: authenticate with `auth <token>`, then send `ps`. Find the target PID. `octet` has its own name; a running RetroArch title can appear as `eboot.bin`; ES-DE appears as `es-de.bin`.
+2. Send `kill <pid> TERM` on a new connection. The agent answers `approval_required <id>` and a `challenge <id> <console> <nonce> <issued-ms> <expires-ms> <action-hex> <generation>` line, with exit 75. The approval window is 120 seconds.
+3. Sign the whole `challenge ...` line with `./hostbuild/ariel-sign sign ~/.config/ariel/owner.key --yes` on standard input. The signer prints three fields: `<signature> <console> <action-sha256>`.
+4. Open a new connection and send `approval grant <id> <signature> <console> <action-sha256>`. The console build takes all three fields, not the two-field host test form.
+5. Open another new connection and send the same `kill <pid> TERM` again. This run spends the approval. Do not put the grant and the kill in the same connection; the kill then exits 0 without running.
+6. Open a new connection and send `ps`. Check that the PID is gone. A hung app can report success and stay in `ps`; send the kill again if the PID remains.
+
+Use the signal word `TERM` or `KILL` after the PID. `kill <pid>` and `kill -9` are not valid forms on the agent port. Ariel refuses protected system processes.
+
 ## Where decisions go
 
 - A durable engineering decision: an ADR in `docs/adr/`.
