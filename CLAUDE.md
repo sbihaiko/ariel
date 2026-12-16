@@ -35,6 +35,19 @@ The console mounts removable drives as `/mnt/usb0`..`/mnt/usb7` in an order that
 - **On a mount change,** the payload rewrites `/mnt/usb<n>` tokens in the RetroArch/ES-DE files (`config/retroarch.cfg`, `es_settings.xml`, `es_systems.xml`, `playlists/*.lpl`), `/data/prosperoeden/config/prosperoeden.json` and `/data/eglantineps5/config/eglantineps5.json`. It logs each run to `/data/storage-map.log`. Manual re-run: `storage_map.elf` via shell 2323.
 - The host acceptance test is `hostbuild/tests/storage_map_test.py`.
 
+## Atari pad mapping
+
+`octet` binds each Atari virtual DualSense pad to a local PS5 user by name. It rewrites the RetroArch Stella remap file when the signed-in user order changes. The console's internal storage holds the authoritative document: `/data/octet/mapping.md`. It names the slots, controllers, PS5 users, USB port paths and Stella core ports.
+
+- **Recover the document at the start of a session.** Read `/data/octet/mapping.md` from the console before talking about Atari pads, PS5 users or Stella players. Use anonymous FTP on port 2121 (`RETR /data/octet/mapping.md`), or send `cat /data/octet/mapping.md` on raw shell port 2323. The file also lists commands to read the log and the remap file.
+- **Use it in the terminal.** Set `<console-ip>` to the console address. Read the document with:
+  ```
+  python3 -I -c 'import ftplib,sys; f=ftplib.FTP(); f.connect("<console-ip>",2121); f.login(); f.retrbinary("RETR /data/octet/mapping.md", sys.stdout.buffer.write); f.quit()'
+  ```
+  Or on the raw shell: `printf 'cat /data/octet/mapping.md\n' | nc <console-ip> 2323`. Use the document's slot, controller, user and player terms in the conversation.
+- **Live state.** Read `/data/octet/octet.log` for lines `slot N: device ... bound to user ...`, `user "..." not found`, and `remap: Stella users ...`. Read `/data/octet/config` for the Atari layout setting. The settings page is `http://<console-ip>:8090/`. The remap file is `/data/homebrew/PPSA99169-4.0.0-beta-4.zip-app/config/remaps/Stella/Stella.rmp`.
+- **Never commit the console mapping to git.** `/data/octet/mapping.md`, its user names, USB port paths and current bindings stay on the console only. Do not copy them into docs, comments, tests or commit messages.
+
 ## Where decisions go
 
 - A durable engineering decision: an ADR in `docs/adr/`.
