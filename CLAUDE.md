@@ -27,21 +27,13 @@ docs/agents/ issue tracker, triage labels, domain-doc rules
 
 ## Storage map
 
-The console mounts removable drives as `/mnt/usb0`..`/mnt/usb7` in an order that changes between boots. It cannot hold symlinks: `symlinkat` answers `EOPNOTSUPP` and `readlinkat` answers `ENOSYS`. `/data/storages.map` names each drive by size. The boot payload `bundles/storage_map/storage_map.c` (`storage_map.elf`) reads the map on boot.
+The console mounts removable drives as `/mnt/usb0`..`/mnt/usb7` in an order that changes between boots. It cannot hold symlinks: `symlinkat` answers `EOPNOTSUPP` and `readlinkat` answers `ENOSYS`. `/data/storages.map` on the console's internal storage names each drive by size. The boot payload `bundles/storage_map/storage_map.c` (`storage_map.elf`) reads the map on boot.
 
-```
-# nickname   size_gb  last_dev
-HD-1TB       1000     /mnt/usb3
-HD-500G      500      /mnt/usb0
-HD-240G      240      /mnt/usb2
-USB-128G     128      /mnt/usb1
-```
-
-- `size_gb` is the decimal volume size from `statfs`; the payload matches a line to the volume within 2%. `HD-*` are hard drives. `USB-*` is the pendrive.
-- `last_dev` is the mount the drive had on the last run. The payload updates this column in place.
-- When a drive changes mount, the payload rewrites `/mnt/usb<n>` tokens in the RetroArch/ES-DE files (`config/retroarch.cfg`, `es_settings.xml`, `es_systems.xml`, `playlists/*.lpl`), `/data/prosperoeden/config/prosperoeden.json` and `/data/eglantineps5/config/eglantineps5.json`. It logs each run to `/data/storage-map.log`.
+- **Recover the map at the start of a session.** Read `/data/storages.map` from the console before talking about drives or hubs. Use anonymous FTP on port 2121 (`RETR /data/storages.map`), or send `cat /data/storages.map` on raw shell port 2323. The file header carries the hub names and the lines carry the drive nicknames. Use those nicknames in the conversation.
+- **Never commit the map to git.** `/data/storages.map`, its nicknames, sizes, mounts and hub names stay on the console only. Do not copy them into docs, comments, tests or commit messages; repo examples use placeholders such as `DRV-A`.
+- **Format.** Each entry line is `<nickname> <size_gb> <last_dev>`. `size_gb` is the decimal volume size from `statfs`; the payload matches a line to the volume within 2%. `last_dev` is the mount the drive had on the last run; the payload updates that column in place. Lines whose first character is `#` are comments.
+- **On a mount change,** the payload rewrites `/mnt/usb<n>` tokens in the RetroArch/ES-DE files (`config/retroarch.cfg`, `es_settings.xml`, `es_systems.xml`, `playlists/*.lpl`), `/data/prosperoeden/config/prosperoeden.json` and `/data/eglantineps5/config/eglantineps5.json`. It logs each run to `/data/storage-map.log`. Manual re-run: `storage_map.elf` via shell 2323.
 - The host acceptance test is `hostbuild/tests/storage_map_test.py`.
-- USB hubs: `HUB-A` is VIA Labs `2109:2817` firmware 6.23. `HUB-B` is VIA Labs `2109:2817` firmware 90.13.
 
 ## Where decisions go
 

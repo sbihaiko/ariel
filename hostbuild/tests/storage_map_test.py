@@ -22,10 +22,10 @@ failures = []
 
 MAP = '''# /data/storages.map
 # nickname  size_gb  last_dev
-HD-1TB      1000     /mnt/usb3
-HD-500G     500      /mnt/usb0
-HD-240G     240      /mnt/usb2
-USB-128G    128      /mnt/usb1
+DRV-A       800      /mnt/usb3
+DRV-B       400      /mnt/usb0
+DRV-C       200      /mnt/usb2
+DRV-D       100      /mnt/usb1
 '''
 
 CFG = '''video_driver = "vulkan"
@@ -69,7 +69,7 @@ EGLANTINE = '''{
 }
 '''
 
-SIZES = '0=500.09,1=127.83,2=240.05,3=1000.17'
+SIZES = '0=400.09,1=100.83,2=200.05,3=800.17'
 
 
 def check(name, actual, expected):
@@ -151,9 +151,9 @@ def case_move_rewrites_all_configs(binary):
     t = Tree(binary)
     try:
         # HD-240G (240 GB) and HD-500G (500 GB) trade mounts.
-        swapped = '0=240.05,1=127.83,2=500.09,3=1000.17'
+        swapped = '0=200.05,1=100.83,2=400.09,3=800.17'
         lines = t.run(swapped)
-        check('move: move line', 'storage-map move HD-240G /mnt/usb2 -> /mnt/usb0'
+        check('move: move line', 'storage-map move DRV-C /mnt/usb2 -> /mnt/usb0'
               in lines, True)
         check('move: summary', lines[-1],
               'storage-map set moves=2 files=6 paths=7 map=2')
@@ -175,10 +175,10 @@ def case_move_rewrites_all_configs(binary):
               t.read('data/eglantineps5/config/eglantineps5.json'),
               EGLANTINE.replace('/mnt/usb2', '/mnt/usb0'))
         check('move: map', t.read_map(),
-              MAP.replace('HD-240G     240      /mnt/usb2',
-                          'HD-240G     240      /mnt/usb0').replace(
-                              'HD-500G     500      /mnt/usb0',
-                              'HD-500G     500      /mnt/usb2'))
+              MAP.replace('DRV-C       200      /mnt/usb2',
+                          'DRV-C       200      /mnt/usb0').replace(
+                              'DRV-B       400      /mnt/usb0',
+                              'DRV-B       400      /mnt/usb2'))
         # Second run sees the new mounts as stable.
         check('move: second run', t.run(swapped), ['storage-map unchanged'])
     finally:
@@ -187,8 +187,8 @@ def case_move_rewrites_all_configs(binary):
 
 def case_swap(binary):
     mapping = '''# swap
-HD-A   500   /mnt/usb0
-HD-B   128   /mnt/usb1
+DRV-X   300   /mnt/usb0
+DRV-Y   100   /mnt/usb1
 '''
     files = '''a=/mnt/usb0/alpha
 b=/mnt/usb1/beta
@@ -196,14 +196,14 @@ b=/mnt/usb1/beta
     t = Tree(binary, mapping, files=False)
     try:
         t.write('data/prosperoeden/config/prosperoeden.json', files)
-        lines = t.run('0=127.83,1=500.09')
+        lines = t.run('0=100.05,1=300.05')
         check('swap: moves', [l for l in lines if l.startswith('storage-map move')],
-              ['storage-map move HD-A /mnt/usb0 -> /mnt/usb1',
-               'storage-map move HD-B /mnt/usb1 -> /mnt/usb0'])
+              ['storage-map move DRV-X /mnt/usb0 -> /mnt/usb1',
+               'storage-map move DRV-Y /mnt/usb1 -> /mnt/usb0'])
         check('swap: config', t.read('data/prosperoeden/config/prosperoeden.json'),
               'a=/mnt/usb1/alpha\nb=/mnt/usb0/beta\n')
         check('swap: map', t.read_map(),
-              '# swap\nHD-A   500   /mnt/usb1\nHD-B   128   /mnt/usb0\n')
+              '# swap\nDRV-X   300   /mnt/usb1\nDRV-Y   100   /mnt/usb0\n')
     finally:
         t.cleanup()
 
@@ -212,7 +212,7 @@ def case_absent_drive(binary):
     t = Tree(binary)
     try:
         # Only two volumes are plugged.
-        check('absent: answer', t.run('0=500.09,1=127.83'), ['storage-map unchanged'])
+        check('absent: answer', t.run('0=400.09,1=100.83'), ['storage-map unchanged'])
         check('absent: cfg', t.read('data/homebrew/%s/config/retroarch.cfg' % APP), CFG)
         check('absent: map', t.read_map(), MAP)
     finally:
@@ -221,14 +221,14 @@ def case_absent_drive(binary):
 
 def case_map_without_dev(binary):
     mapping = '''# first run with an unknown mount
-HD-NEW   777   -
+DRV-NEW  777   -
 '''
     t = Tree(binary, mapping, files=False)
     try:
         lines = t.run('0=777.0')
         check('no_dev: no move', lines, ['storage-map unchanged'])
         check('no_dev: map gains last_dev', t.read_map(),
-              '# first run with an unknown mount\nHD-NEW 777 /mnt/usb0\n')
+              '# first run with an unknown mount\nDRV-NEW 777 /mnt/usb0\n')
     finally:
         t.cleanup()
 

@@ -23,10 +23,10 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.  */
  * map file names each drive by its size, and this payload runs at boot:
  *
  *   # /data/storages.map
- *   HD-1TB    1000  /mnt/usb3
- *   HD-500G   500   /mnt/usb0
- *   HD-240G   240   /mnt/usb2
- *   USB-128G  128   /mnt/usb1
+ *   DRV-A  800  /mnt/usb3
+ *   DRV-B  400  /mnt/usb0
+ *   DRV-C  200  /mnt/usb2
+ *   DRV-D  100  /mnt/usb1
  *
  * Each line is <nickname> <size_gb> <last_dev>. The third column is the
  * mount the drive had on the last run. On boot the payload reads the volume
