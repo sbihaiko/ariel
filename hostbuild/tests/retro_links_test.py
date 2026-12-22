@@ -282,6 +282,43 @@ def case_lowest_app_name_wins(binary):
         t.cleanup()
 
 
+def tile(tree, name, text):
+    return tree.make('data/homebrew/%s/forward.txt' % name, text)
+
+
+def case_home_screen_tiles(binary):
+    t = Tree(binary)
+    try:
+        full_library(t)
+        t.make("mnt/usb2/retroarch/nes/Chip 'n Dale, (U) .nes", 'x')
+        args = '--rom\n%s\n--core\nfceumm\n--exit-after-game\n'
+        moved = tile(t, 'PPSA99100', args % "/mnt/usb0/retroarch/nes/Chip 'n Dale, (U) .nes")
+        inside = tile(t, 'PPSA99170', args % 'atari2600/Pitfall! (1983).bin')
+        gone = tile(t, 'PPSA99101', args % '/mnt/usb0/retroarch/nes/NotThere.nes')
+        other = tile(t, 'CUSA00001', args % '/mnt/usb0/retroarch/nes/Metroid.nes')
+        longer = tile(t, 'PPSA99102-old', args % '/mnt/usb0/retroarch/nes/Metroid.nes')
+        os.makedirs(t.path('data/homebrew/PPSA99103'))
+        os.chmod(moved, 0o777)
+        read = lambda path: open(path).read()
+        check('tiles: answer', t.run(),
+              'retro-link set /mnt/usb2/retroarch paths=10')
+        check('tiles: moved', read(moved),
+              args % "/mnt/usb2/retroarch/nes/Chip 'n Dale, (U) .nes")
+        check('tiles: mode kept', os.stat(moved).st_mode & 0o777, 0o777)
+        check('tiles: content/ path kept', read(inside),
+              args % 'atari2600/Pitfall! (1983).bin')
+        check('tiles: missing game kept', read(gone),
+              args % '/mnt/usb0/retroarch/nes/NotThere.nes')
+        for path in (other, longer):
+            check('tiles: not a tile folder', read(path),
+                  args % '/mnt/usb0/retroarch/nes/Metroid.nes')
+        check('tiles: no temporary file', sorted(os.listdir(os.path.dirname(moved))),
+              ['forward.txt'])
+        check('tiles: second run', t.run(), 'retro-link unchanged /mnt/usb2/retroarch')
+    finally:
+        t.cleanup()
+
+
 def main():
     tempdir = tempfile.mkdtemp(prefix='retro-links-build-')
     binary = os.path.join(tempdir, 'retro_links')
@@ -297,7 +334,7 @@ def main():
         for case in (case_set, case_already_correct, case_no_library,
                      case_no_app, case_missing_file_left_alone,
                      case_content_fallback, case_lowest_mount_wins,
-                     case_lowest_app_name_wins):
+                     case_lowest_app_name_wins, case_home_screen_tiles):
             case(binary)
     finally:
         shutil.rmtree(tempdir, ignore_errors=True)

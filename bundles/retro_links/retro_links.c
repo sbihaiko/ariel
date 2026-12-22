@@ -31,6 +31,9 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.  */
  * exists. Every other byte of the file is kept, and each file is written
  * through a temp file and rename().
  *
+ * The home screen tiles that start RetroArch are repaired the same way: each
+ * /data/homebrew/PPSA99nnn/forward.txt can name its game on the drive.
+ *
  * Every run appends one line to <app>/retro-links.log.
  */
 
@@ -47,6 +50,8 @@ along with this program; if not, see <http://www.gnu.org/licenses/>.  */
 #define PATH_LEN  1024
 #define MARKER    ".ariel-retroarch"
 #define APP_NAME  "PPSA99169"
+#define TILE_NAME "PPSA99"
+#define TILE_LEN  9
 
 /* Empty on the console; the host build points it at a fake tree. */
 static const char *root = "";
@@ -439,6 +444,7 @@ main(int argc, char **argv) {
   char path[PATH_LEN];
   char base[PATH_LEN];
   int changed_paths = 0;
+  int failed = 0;
   struct dirent *ent;
   DIR *dir;
 
@@ -490,6 +496,26 @@ main(int argc, char **argv) {
     closedir(dir);
   }
 
+  /* One tile that cannot be written must not keep the others broken. */
+  snprintf(base, sizeof(base), "%s/data/homebrew", root);
+  if((dir=opendir(base)) != NULL) {
+    while((ent=readdir(dir))) {
+      if(strlen(ent->d_name) != TILE_LEN ||
+         strncmp(ent->d_name, TILE_NAME, strlen(TILE_NAME))) {
+        continue;
+      }
+      snprintf(path, sizeof(path), "%s/%s/forward.txt", base, ent->d_name);
+      if(repair_file(path, dev, seen, &changed_paths) < 0) {
+        answer(app, "retro-link failed %s", shown(path));
+        failed = 1;
+      }
+    }
+    closedir(dir);
+  }
+
+  if(failed) {
+    return 1;
+  }
   if(changed_paths == 0) {
     answer(app, "retro-link unchanged %s", seen);
     return 0;
